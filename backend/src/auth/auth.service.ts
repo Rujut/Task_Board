@@ -42,7 +42,7 @@ export async function registerUser(body: RegisterBody): Promise<SafeUser> {
   const passwordHash = await hashPassword(password);
 
   const user = await prisma.user.create({
-    data: { name, email, passwordHash, role: GlobalRole.USER },
+    data: { name, email, passwordHash, role: 'USER',},
   });
 
   return toSafeUser(user);
@@ -63,7 +63,7 @@ export async function loginUser(
   const valid = await comparePassword(password, user.passwordHash);
   if (!valid) throw new AppError(401, INVALID);
 
-  const payload = { userId: user.id, email: user.email, role: user.role };
+  const payload = { userId: user.id, email: user.email, role: user.role as GlobalRole };
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
@@ -124,7 +124,7 @@ export async function refreshSession(
     where: { id: payload.userId },
   });
 
-  const newPayload = { userId: user.id, email: user.email, role: user.role };
+  const newPayload = { userId: user.id, email: user.email, role: user.role as GlobalRole };
   const newAccessToken = signAccessToken(newPayload);
   const newRefreshToken = signRefreshToken(newPayload);
 
@@ -174,5 +174,5 @@ export async function logoutUser(
 export async function getUserById(userId: string): Promise<SafeUser> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError(404, 'User not found');
-  return toSafeUser(user);
+  return toSafeUser({ ...user, role: user.role as GlobalRole });
 }

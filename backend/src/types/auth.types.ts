@@ -1,14 +1,10 @@
+export type GlobalRole = 'GLOBAL_ADMIN' | 'USER';
+
 // ─── Payload stored inside JWT tokens ────────────────────────────────────────
 export interface JwtPayload {
   userId: string;
   email: string;
   role: GlobalRole;
-}
-
-// ─── Global roles (project-level roles live on ProjectMember) ─────────────────
-export enum GlobalRole {
-  GLOBAL_ADMIN = 'GLOBAL_ADMIN',
-  USER = 'USER',
 }
 
 // ─── Request bodies ───────────────────────────────────────────────────────────
