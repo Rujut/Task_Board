@@ -2,12 +2,14 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt.utils';
 import { AppError } from '../utils/errors';
 import { JwtPayload, GlobalRole } from '../types/auth.types';
+import { ProjectRole } from './requireProjectRole';
 
 // ─── Augment Express Request to carry the decoded user ────────────────────────
 declare global {
   namespace Express {
     interface Request {
       user?: JwtPayload;
+      projectRole?: ProjectRole;
     }
   }
 }

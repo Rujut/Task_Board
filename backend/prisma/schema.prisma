@@ -40,6 +40,12 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+enum ProjectRole {
+  PROJECT_ADMIN
+  MEMBER
+  VIEWER
+}
+
 model Project {
   id          String   @id @default(uuid())
   name        String
@@ -54,7 +60,8 @@ model Project {
 
 model ProjectMember {
   id        String @id @default(uuid())
-  role      String
+  role      ProjectRole @default(MEMBER)
+
 
   userId    String
   projectId String
