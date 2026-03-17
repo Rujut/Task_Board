@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt.utils';
 import { AppError } from '../utils/errors';
 import { JwtPayload, GlobalRole } from '../types/auth.types';
-import { ProjectRole } from './requireProjectRole';
+import { ProjectRole } from '@prisma/client';
 
 // ─── Augment Express Request to carry the decoded user ────────────────────────
 declare global {
@@ -25,8 +25,22 @@ export function requireAuth(
   next: NextFunction,
 ): void {
   try {
-    const token: string | undefined = req.cookies['access_token'];
-    if (!token) throw new AppError(401, 'Authentication required');
+    let token: string | undefined;
+
+    // 1️⃣ Try Authorization header
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    }
+
+    // 2️⃣ Fallback to cookie
+    if (!token) {
+      token = req.cookies['access_token'];
+    }
+
+    if (!token) {
+      throw new AppError(401, 'Authentication required');
+    }
 
     const payload = verifyAccessToken(token);
     req.user = payload;
@@ -35,7 +49,6 @@ export function requireAuth(
     if (err instanceof AppError) {
       next(err);
     } else {
-      // jwt.verify throws JsonWebTokenError / TokenExpiredError
       next(new AppError(401, 'Invalid or expired access token'));
     }
   }

@@ -1,0 +1,19 @@
+$kind: http-request
+name: archive_project
+url: "{{base_url}}/projects//archive"
+method: PATCH
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJiZTNmNWI1ZS1kNTU2LTQ0MzItODI4NS0wZTlhODFhMjYxMjYiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzM3NTAxNTQsImV4cCI6MTc3Mzc1MTA1NH0.cmpbbxCLiIVvNw0oPAB3sSRmJHPjur4iRIqMxladBg4
+order: 4503516566499621
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is not 401 Unauthorized", function () {
+          pm.response.to.not.have.status(401);
+      });
+    language: text/javascript

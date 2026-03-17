@@ -1,75 +1,57 @@
-import { Request, Response, NextFunction } from 'express';
-import prisma from '../config/prisma';
-import { AppError } from '../utils/errors';
+import { Request, Response, NextFunction } from "express";
+import prisma from "../config/prisma";
+import { AppError } from "../utils/errors";
+import { ProjectRole } from "@prisma/client";
 
-// ─── Project role type ────────────────────────────────────────────────────────
-export type ProjectRole = 'PROJECT_ADMIN' | 'MEMBER' | 'VIEWER';
+export function requireProjectRole(requiredRole: ProjectRole) {
 
-// ─── Role hierarchy (higher index = more permissions) ────────────────────────
-const ROLE_HIERARCHY: ProjectRole[] = ['VIEWER', 'MEMBER', 'PROJECT_ADMIN'];
-
-function hasMinimumRole(userRole: ProjectRole, requiredRole: ProjectRole): boolean {
-  return ROLE_HIERARCHY.indexOf(userRole) >= ROLE_HIERARCHY.indexOf(requiredRole);
-}
-
-// ─── requireProjectRole ───────────────────────────────────────────────────────
-/**
- * Checks that the logged-in user has at least the required role in the project.
- * Expects:
- *  - req.user to be set by requireAuth middleware
- *  - req.params.projectId to be present in the route
- *
- * Usage:
- *   router.post('/:projectId/boards', requireAuth, requireProjectRole('PROJECT_ADMIN'), handler)
- *   router.get('/:projectId/issues', requireAuth, requireProjectRole('VIEWER'), handler)
- */
-export function requireProjectRole(minimumRole: ProjectRole) {
-  return async (
-    req: Request<{ projectId?: string }>,
+  return async function (
+    req: Request,
     _res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
+    next: NextFunction
+  ) {
+
     try {
+
       const userId = req.user?.userId;
-      const projectId = req.params.projectId;
 
+      const projectId =
+        req.params.projectId ||
+        req.body.projectId ||
+        req.query.projectId;
 
-      if (!userId) {
-        return next(new AppError(401, 'Authentication required'));
+      if (!userId || !projectId) {
+        throw new AppError(400, "Project ID missing");
       }
 
-      if (!projectId) {
-        return next(new AppError(400, 'Project ID is required'));
-      }
-
-      // Global admins bypass all project-level role checks
-      if (req.user?.role === 'GLOBAL_ADMIN') {
-        return next();
-      }
-
-      // Look up the user's membership in this project
       const membership = await prisma.projectMember.findFirst({
-        where: { userId, projectId },
+        where: {
+          userId,
+          projectId
+        }
       });
 
       if (!membership) {
-        return next(new AppError(403, 'You are not a member of this project'));
+        throw new AppError(403, "Not a project member");
       }
 
-      const userRole = membership.role as ProjectRole;
+      const roleHierarchy = {
+        VIEWER: 1,
+        MEMBER: 2,
+        PROJECT_ADMIN: 3
+      };
 
-      if (!hasMinimumRole(userRole, minimumRole)) {
-        return next(
-          new AppError(
-            403,
-            `This action requires ${minimumRole} role or higher`,
-          ),
-        );
+      if (
+        roleHierarchy[membership.role] <
+        roleHierarchy[requiredRole]
+      ) {
+        throw new AppError(403, "Insufficient project permissions");
       }
 
-      // Attach project role to request for use in controllers
-      req.projectRole = userRole;
+      req.projectRole = membership.role;
+
       next();
+
     } catch (err) {
       next(err);
     }

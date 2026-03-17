@@ -1,0 +1,14 @@
+$kind: http-request
+name: create_issue
+url: http://localhost:5000/issues
+method: POST
+body:
+  type: json
+  content: >-
+    {
+        "title":"Fix login bug",
+        "description":"The login functionality is not working as expected. Users are unable to log in with their credentials.",
+        "projectId":"c0475ac3-92e1-4a2b-9933-11796fbe988f",
+        "columnId":"35849daa-7b5d-47c5-8153-5470d3af663c"
+    }
+order: 4402996708784158

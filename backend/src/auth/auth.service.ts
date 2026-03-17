@@ -63,7 +63,7 @@ export async function loginUser(
   const valid = await comparePassword(password, user.passwordHash);
   if (!valid) throw new AppError(401, INVALID);
 
-  const payload = { userId: user.id, email: user.email, role: user.role as GlobalRole };
+  const payload = { userId: user.id, email: user.email, role: user.role};
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 

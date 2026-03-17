@@ -1,0 +1,12 @@
+$kind: http-request
+name: get_notifications
+url: http://localhost:5000/notifications
+method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJiZTNmNWI1ZS1kNTU2LTQ0MzItODI4NS0wZTlhODFhMjYxMjYiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzM2OTA3MzAsImV4cCI6MTc3MzY5MTYzMH0.4mOofrbZS7CVXIGttWgGA5I3PoyTecvHfDppDbE5W-w
+order: 4503306399163401

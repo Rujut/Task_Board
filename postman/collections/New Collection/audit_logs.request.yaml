@@ -1,0 +1,5 @@
+$kind: http-request
+name: audit_logs
+url: http://localhost:5000/issues/9b636116-0f50-4b05-9f0b-d55efbcef0b3/audit
+method: GET
+order: 4503168060627335

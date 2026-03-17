@@ -1,0 +1,16 @@
+$kind: http-request
+name: assign_issue
+url: http://localhost:5000/issues/9b636116-0f50-4b05-9f0b-d55efbcef0b3/assign
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+        "assigneeId":"be3f5b5e-d556-4432-8285-0e9a81a26126",
+        "projectId":"c0475ac3-92e1-4a2b-9933-11796fbe988f"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJiZTNmNWI1ZS1kNTU2LTQ0MzItODI4NS0wZTlhODFhMjYxMjYiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzM2ODk2MDcsImV4cCI6MTc3MzY5MDUwN30.RXFDAGm3WorUeleCFsNuJJOgftHSl1RB5kTnBnKe4So
+order: 4465536802092938

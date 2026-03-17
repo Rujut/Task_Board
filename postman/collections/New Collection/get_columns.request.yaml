@@ -1,0 +1,10 @@
+$kind: http-request
+name: get_columns
+url: http://localhost:5000/columns?boardId=803253c7-f9d3-4a03-bb82-2ed35e432cd2
+method: GET
+queryParams:
+  boardId: 803253c7-f9d3-4a03-bb82-2ed35e432cd2
+body:
+  type: json
+  content: ""
+order: 4097549127063219

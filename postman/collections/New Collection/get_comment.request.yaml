@@ -1,0 +1,7 @@
+$kind: http-request
+name: get_comment
+url: http://localhost:5000/comments?issueId=9b636116-0f50-4b05-9f0b-d55efbcef0b3
+method: GET
+queryParams:
+  issueId: 9b636116-0f50-4b05-9f0b-d55efbcef0b3
+order: 4502511802785301

@@ -1,0 +1,12 @@
+$kind: http-request
+name: create_comment
+url: http://localhost:5000/comments
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "content":"working on this issue",
+        "issueId":"9b636116-0f50-4b05-9f0b-d55efbcef0b3"
+    }
+order: 4479716004563072

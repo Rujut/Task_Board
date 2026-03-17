@@ -1,0 +1,10 @@
+name: Task Board Dev
+values:
+  - key: access_token
+    value: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIyOGM4Y2VlYS01ZmE2LTRjMzMtYWU4ZC02YzhjYjQ0OGE1MWYiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJyb2xlIjoiVVNFUiIsImlhdCI6MTc3MzYzNzUwOCwiZXhwIjoxNzczNjM4NDA4fQ.7Cogc9jjQ77Z0PR_BS8ZgmgX4bdaPsSqMjrJz9zUkKw'
+    enabled: true
+    type: default
+  - key: base_url
+    value: 'http://localhost:5000'
+    enabled: true
+    type: default
