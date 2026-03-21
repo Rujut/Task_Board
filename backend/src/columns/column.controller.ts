@@ -1,48 +1,69 @@
-import { Request, Response } from "express"
+import { Request, Response, NextFunction } from "express"
 import * as columnService from "./column.service"
 
-export async function createColumn(req: Request, res: Response) {
-  const { name, boardId, position } = req.body
+export async function createColumn(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { name, boardId, position } = req.body
 
-  const column = await columnService.createColumn(req, res)
+    if (!name || !boardId) {
+      return res.status(400).json({
+        message: "name and boardId required"
+      })
+    }
 
-  res.json(column)
+    const column = await columnService.createColumn(name, boardId, position)
+
+    res.status(201).json(column)
+  } catch (err) {
+    next(err)
+  }
 }
 
-export async function getColumns(req: Request, res: Response) {
-  const { boardId } = req.query as { boardId: string }
+export async function getColumns(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { boardId } = req.query as { boardId: string }
 
-  const columns = await columnService.getColumns(boardId)
+    const columns = await columnService.getColumns(boardId)
 
-  res.json(columns)
+    res.json(columns)
+  } catch (err) {
+    next(err)
+  }
 }
 
-export async function updateColumn(req: Request, res: Response) {
-  const { id } = req.params as { id: string }
-  const { name, position } = req.body
+export async function updateColumn(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const { name, position } = req.body
 
-  const column = await columnService.updateColumn(
-    id,
-    name,
-    position
-  )
+    const column = await columnService.updateColumn(id, name, position)
 
-  res.json(column)
+    res.json(column)
+  } catch (err) {
+    next(err)
+  }
 }
 
-export async function deleteColumn(req: Request, res: Response) {
-  const { id } = req.params as { id: string }
+export async function deleteColumn(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
 
-  await columnService.deleteColumn(id)
+    await columnService.deleteColumn(id)
 
-  res.json({ message: "Column deleted" })
+    res.json({ message: "Column deleted" })
+  } catch (err) {
+    next(err)
+  }
 }
 
-export async function reorderColumns(req: Request, res: Response) {
+export async function reorderColumns(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { columns } = req.body
 
-  const { columns } = req.body
+    const result = await columnService.reorderColumns(columns)
 
-  const result = await columnService.reorderColumns(columns)
-
-  res.json(result)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
 }

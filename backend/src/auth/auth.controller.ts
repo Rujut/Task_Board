@@ -12,7 +12,7 @@ const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env['NODE_ENV'] === 'production',
   sameSite: 'strict' as const,
-  path: '/', // Ensure path is explicit for reliable clearing
+  path: '/',
 };
 
 export async function register(
@@ -25,11 +25,9 @@ export async function register(
     if (!name || !email || !password) {
       throw new AppError(400, 'name, email and password are required');
     }
-
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new AppError(400, 'Invalid email format');
     }
-
     if (password.length < 8) {
       throw new AppError(400, 'Password must be at least 8 characters');
     }
@@ -52,14 +50,11 @@ export async function login(
       throw new AppError(400, 'email and password are required');
     }
 
-    const { accessToken, refreshToken, user } = await authService.loginUser(
-      email,
-      password,
-    );
+    const { accessToken, refreshToken, user } = await authService.loginUser(email, password);
 
     res.cookie(ACCESS_COOKIE, accessToken, {
       ...BASE_COOKIE_OPTIONS,
-      maxAge: 15 * 60 * 1000,
+      maxAge: 15 * 60 * 1000,  // 15 minutes
     });
 
     res.cookie(REFRESH_COOKIE, refreshToken, {
@@ -67,12 +62,9 @@ export async function login(
       maxAge: REFRESH_COOKIE_MAX_AGE,
     });
 
-    // FIX: Include accessToken in the body so the client can use it
-    res.status(200).json({ 
-      message: 'Login successful', 
-      accessToken, 
-      user 
-    });
+    // FIX: accessToken removed from body — it lives in httpOnly cookie only (spec §2.3.1)
+    // user object is safe to return so the client can populate its auth state
+    res.status(200).json({ message: 'Login successful', user });
   } catch (err) {
     next(err);
   }
@@ -85,13 +77,11 @@ export async function refresh(
 ): Promise<void> {
   try {
     const incomingRefreshToken: string | undefined = req.cookies[REFRESH_COOKIE];
-
     if (!incomingRefreshToken) {
       throw new AppError(401, 'No refresh token provided');
     }
 
-    const { accessToken, refreshToken } =
-      await authService.refreshSession(incomingRefreshToken);
+    const { accessToken, refreshToken } = await authService.refreshSession(incomingRefreshToken);
 
     res.cookie(ACCESS_COOKIE, accessToken, {
       ...BASE_COOKIE_OPTIONS,
@@ -103,11 +93,8 @@ export async function refresh(
       maxAge: REFRESH_COOKIE_MAX_AGE,
     });
 
-    // FIX: Added JSON response body
-    res.status(200).json({ 
-      message: 'Tokens refreshed', 
-      accessToken 
-    });
+    // FIX: accessToken removed from body — cookie only (spec §2.3.1)
+    res.status(200).json({ message: 'Tokens refreshed' });
   } catch (err) {
     next(err);
   }
@@ -122,7 +109,6 @@ export async function logout(
     const refreshToken: string | undefined = req.cookies[REFRESH_COOKIE];
     await authService.logoutUser(refreshToken);
 
-    // FIX: Ensure options match exactly to guarantee browser clears them
     res.clearCookie(ACCESS_COOKIE, BASE_COOKIE_OPTIONS);
     res.clearCookie(REFRESH_COOKIE, BASE_COOKIE_OPTIONS);
 
@@ -139,7 +125,9 @@ export async function getMe(
 ): Promise<void> {
   try {
     const user = await authService.getUserById(req.user!.userId);
-    res.status(200).json({ user });
+    // FIX: return user directly (not wrapped in { user: ... })
+    // so GlobalContext can store it as state.user and access state.user.role directly
+    res.status(200).json(user);
   } catch (err) {
     next(err);
   }
