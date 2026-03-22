@@ -1,13 +1,11 @@
 export type GlobalRole = 'GLOBAL_ADMIN' | 'USER';
 
-// ─── Payload stored inside JWT tokens ────────────────────────────────────────
 export interface JwtPayload {
   userId: string;
   email: string;
   role: GlobalRole;
 }
 
-// ─── Request bodies ───────────────────────────────────────────────────────────
 export interface RegisterBody {
   name: string;
   email: string;
@@ -19,7 +17,6 @@ export interface LoginBody {
   password: string;
 }
 
-// ─── Safe user shape returned to clients (never includes passwordHash) ────────
 export interface SafeUser {
   id: string;
   name: string;

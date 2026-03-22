@@ -1,6 +1,6 @@
-import { Request, Response, NextFunction } from 'express';
+import {Request, Response, NextFunction} from 'express';
 
-/** Thrown anywhere in the app; caught by the global error handler below. */
+//thrown anywhere in the app, caught by the global error handler below
 export class AppError extends Error {
   constructor(
     public readonly statusCode: number,
@@ -10,8 +10,7 @@ export class AppError extends Error {
     this.name = 'AppError';
   }
 }
-
-// ─── Global error handler (register LAST in app.ts) ──────────────────────────
+//Global error handler
 export function errorHandler(
   err: unknown,
   _req: Request,
@@ -22,7 +21,6 @@ export function errorHandler(
     res.status(err.statusCode).json({ message: err.message });
     return;
   }
-
   console.error(err);
   res.status(500).json({ message: 'Internal server error' });
 }

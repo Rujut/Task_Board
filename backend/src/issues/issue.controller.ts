@@ -1,25 +1,16 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction} from "express"
 import * as issueService from "./issue.service"
 import prisma from "../config/prisma"
-import { AppError } from "../utils/errors"
+import {AppError} from "../utils/errors"
 
 export async function createIssue(req: Request, res: Response, next: NextFunction) {
   try {
     const { title, description, columnId, type } = req.body
     const reporterId = (req as any).user?.userId
-
     if (!title || !columnId) {
-      return res.status(400).json({ message: "title and columnId required" })
+      return res.status(400).json({message: "title and columnId required"})
     }
-
-    const issue = await issueService.createIssue(
-      title,
-      description,
-      columnId,
-      reporterId,
-      type
-    )
-
+    const issue = await issueService.createIssue(title,description,columnId,reporterId,type)
     res.status(201).json(issue)
   } catch (err) {
     next(err)
@@ -29,42 +20,33 @@ export async function createIssue(req: Request, res: Response, next: NextFunctio
 export async function getIssues(req: Request, res: Response, next: NextFunction) {
   try {
     const columnId = req.query.columnId as string
-
     const issues = await prisma.issue.findMany({
-      where: { columnId },
-      orderBy: { createdAt: "asc" },
+      where: {columnId},
+      orderBy: {createdAt: "asc"},
       include: {
-        reporter: { select: { id: true, name: true, email: true } },
-        assignee: { select: { id: true, name: true, email: true } },
+        reporter: {select: {id: true,name: true,email: true}},
+        assignee: {select: {id: true,name: true,email: true}},
         comments: true,
-        children: {
-          select: { id: true, title: true, status: true, type: true, priority: true }
-        }
+        children: {select: {id: true, title: true, status: true, type: true, priority: true }}
       }
     })
-
     res.json(issues)
   } catch (err) {
     next(err)
   }
 }
-
-// FIX: added — fetches a single issue by id, used by IssueModal to show parent title
+//issue by id, used by IssueModal to show parent title
 export async function getIssueById(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.params as { id: string }
-
     const issue = await prisma.issue.findUnique({
       where: { id },
       include: {
-        reporter: { select: { id: true, name: true, email: true } },
-        assignee: { select: { id: true, name: true, email: true } },
-        children: {
-          select: { id: true, title: true, status: true, type: true, priority: true }
-        }
+        reporter: {select: {id: true, name: true, email: true}},
+        assignee: {select: {id: true, name: true, email: true}},
+        children: {select: {id: true, title: true, status: true, type: true, priority: true }}
       }
     })
-
     if (!issue) throw new AppError(404, "Issue not found")
     res.json(issue)
   } catch (err) {
@@ -77,18 +59,7 @@ export async function updateIssue(req: Request, res: Response, next: NextFunctio
     const { id } = req.params as { id: string }
     const { title, description, priority, dueDate, type, assigneeId } = req.body
     const actorId = (req as any).user?.userId
-
-    const issue = await issueService.updateIssue(
-      id,
-      actorId,
-      title,
-      description,
-      priority,
-      dueDate,
-      type,
-      assigneeId
-    )
-
+    const issue = await issueService.updateIssue(id,actorId,title,description,priority,dueDate,type,assigneeId)
     res.json(issue)
   } catch (err) {
     next(err)
@@ -110,7 +81,6 @@ export async function moveIssue(req: Request, res: Response, next: NextFunction)
     const { id } = req.params as { id: string }
     const { columnId } = req.body
     const actorId = (req as any).user?.userId
-
     const issue = await issueService.moveIssue(id, columnId, actorId)
     res.json(issue)
   } catch (err) {
@@ -123,7 +93,6 @@ export async function assignIssue(req: Request, res: Response, next: NextFunctio
     const { id } = req.params as { id: string }
     const { assigneeId } = req.body
     const actorId = (req as any).user?.userId
-
     const issue = await issueService.assignIssue(id, assigneeId, actorId)
     res.json(issue)
   } catch (err) {
@@ -136,7 +105,6 @@ export async function createSubtask(req: Request, res: Response, next: NextFunct
     const { id } = req.params as { id: string }
     const { title, columnId } = req.body
     const reporterId = (req as any).user?.userId
-
     const issue = await issueService.createSubtask(id, title, reporterId, columnId)
     res.json(issue)
   } catch (err) {
@@ -144,20 +112,18 @@ export async function createSubtask(req: Request, res: Response, next: NextFunct
   }
 }
 
-// FIX: added — fetches all children of a Story, used by SubtaskManager and IssueModal
+//fetches all children of a story, used by SubtaskManager and IssueModal
 export async function getSubtasks(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.params as { id: string }
-
     const subtasks = await prisma.issue.findMany({
       where: { parentId: id },
       orderBy: { createdAt: "asc" },
       include: {
-        assignee: { select: { id: true, name: true, email: true } },
-        reporter: { select: { id: true, name: true, email: true } },
+        assignee: {select: {id: true, name: true, email: true}},
+        reporter: {select: {id: true, name: true, email: true}},
       }
     })
-
     res.json(subtasks)
   } catch (err) {
     next(err)

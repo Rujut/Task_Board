@@ -2,7 +2,7 @@ import prisma from "../config/prisma";
 
 export async function getUserById(userId: string) {
   return prisma.user.findUnique({
-    where: { id: userId },
+    where: {id: userId},
     select: {
       id: true,
       name: true,
@@ -16,7 +16,7 @@ export async function getUserById(userId: string) {
 
 export async function updateUser(userId: string, data: any) {
   return prisma.user.update({
-    where: { id: userId },
+    where: {id: userId},
     data
   });
 }

@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction} from "express"
 import * as notificationService from "./notification.service"
 
 export async function getNotifications(
@@ -21,7 +21,7 @@ export async function markNotificationRead(
   next: NextFunction
 ) {
   try {
-    const { id } = req.params as { id: string }
+    const {id} = req.params as {id: string}
     const userId = req.user!.userId
     const notification = await notificationService.markNotificationRead(id, userId)
     res.json(notification)
@@ -30,7 +30,6 @@ export async function markNotificationRead(
   }
 }
 
-// FIX: added — handles PATCH /notifications/read-all
 export async function markAllNotificationsRead(
   req: Request,
   res: Response,
@@ -39,7 +38,7 @@ export async function markAllNotificationsRead(
   try {
     const userId = req.user!.userId
     await notificationService.markAllNotificationsRead(userId)
-    res.json({ message: "All notifications marked as read" })
+    res.json({message: "All notifications marked as read"})
   } catch (err) {
     next(err)
   }

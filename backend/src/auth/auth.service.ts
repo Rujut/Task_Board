@@ -1,16 +1,9 @@
 import prisma from '../config/prisma';
 import { hashPassword, comparePassword } from '../utils/password.utils';
-import {
-  signAccessToken,
-  signRefreshToken,
-  verifyRefreshToken,
-} from '../utils/jwt.utils';
+import {signAccessToken,signRefreshToken,verifyRefreshToken} from '../utils/jwt.utils';
 import { AppError } from '../utils/errors';
 import { GlobalRole, RegisterBody, SafeUser } from '../types/auth.types';
 
-//Helpers
-
-/** Strip sensitive fields before returning user data to the client. */
 function toSafeUser(user: {
   id: string;
   name: string;
@@ -29,26 +22,20 @@ function toSafeUser(user: {
   };
 }
 
-//Register
-
 export async function registerUser(body: RegisterBody): Promise<SafeUser> {
   const { name, email, password } = body;
-
+  //checks if email already exists or not
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     throw new AppError(409, 'Email already in use');
   }
-
+  //hasing the password
   const passwordHash = await hashPassword(password);
-
   const user = await prisma.user.create({
     data: { name, email, passwordHash, role: 'USER',},
   });
-
   return toSafeUser(user);
 }
-
-//Login
 
 export async function loginUser(
   email: string,
@@ -56,10 +43,9 @@ export async function loginUser(
 ): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Use a consistent error message to prevent user enumeration
   const INVALID = 'Invalid email or password';
   if (!user) throw new AppError(401, INVALID);
-
+  //compared entered password with stored hashed one
   const valid = await comparePassword(password, user.passwordHash);
   if (!valid) throw new AppError(401, INVALID);
 
@@ -67,7 +53,6 @@ export async function loginUser(
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
-  // Persist the refresh token (hashed so a DB leak can't be replayed)
   const hashedRefresh = await hashPassword(refreshToken);
   await prisma.refreshToken.create({
     data: {
@@ -80,21 +65,16 @@ export async function loginUser(
   return { accessToken, refreshToken, user: toSafeUser(user) };
 }
 
-// ─── Refresh ──────────────────────────────────────────────────────────────────
-
 export async function refreshSession(
   incomingRefreshToken: string,
 ): Promise<{ accessToken: string; refreshToken: string }> {
-  // 1. Verify signature and expiry
   let payload;
   try {
     payload = verifyRefreshToken(incomingRefreshToken);
   } catch {
     throw new AppError(401, 'Invalid or expired refresh token');
   }
-
-  // 2. Find all non-expired tokens for this user and check one matches
-  const storedTokens = await prisma.refreshToken.findMany({
+const storedTokens = await prisma.refreshToken.findMany({
     where: {
       userId: payload.userId,
       expiresAt: { gt: new Date() },
@@ -112,12 +92,10 @@ export async function refreshSession(
   }
 
   if (!matchedToken) {
-    // Potential token reuse — revoke all tokens for this user (breach response)
     await prisma.refreshToken.deleteMany({ where: { userId: payload.userId } });
     throw new AppError(401, 'Refresh token reuse detected. Please log in again.');
   }
 
-  // 3. Rotate: delete old token, issue new pair
   await prisma.refreshToken.delete({ where: { id: matchedToken.id } });
 
   const user = await prisma.user.findUniqueOrThrow({
@@ -141,8 +119,6 @@ export async function refreshSession(
   return { accessToken: newAccessToken, refreshToken: newRefreshToken };
 }
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
-
 export async function logoutUser(
   refreshToken: string | undefined,
 ): Promise<void> {
@@ -152,7 +128,7 @@ export async function logoutUser(
   try {
     payload = verifyRefreshToken(refreshToken);
   } catch {
-    return; // already invalid — nothing to revoke
+    return;
   }
 
   const storedTokens = await prisma.refreshToken.findMany({
@@ -169,7 +145,6 @@ export async function logoutUser(
   }
 }
 
-// ─── Get current user ─────────────────────────────────────────────────────────
 
 export async function getUserById(userId: string): Promise<SafeUser> {
   const user = await prisma.user.findUnique({ where: { id: userId } });

@@ -8,8 +8,7 @@ export async function createProject(name: string, description: string | null, us
       ownerId: userId
     }
   });
-
-  // Auto-add creator as PROJECT_ADMIN
+  // auto-add creator as PROJECT_ADMIN
   await prisma.projectMember.create({
     data: {
       projectId: project.id,
@@ -17,14 +16,13 @@ export async function createProject(name: string, description: string | null, us
       role: "PROJECT_ADMIN"
     }
   });
-
   return project;
 }
 
 export async function getProjects(userId: string) {
   return prisma.project.findMany({
     where: {
-      archived: false,          // Never show archived projects in dashboard
+      archived: false,          // never show archived projects in dashboard
       members: {
         some: { userId }
       }
@@ -35,7 +33,7 @@ export async function getProjects(userId: string) {
       description: true,
       ownerId: true,
       archived: true,
-      createdAt: true,          // Spec requires timestamps
+      createdAt: true,          
       updatedAt: true
     }
   });
@@ -57,11 +55,10 @@ export async function getProjectById(id: string) {
 }
 
 export async function updateProject(id: string, name?: string, description?: string) {
-  // Only include fields that were actually sent — avoids overwriting with undefined
+  //only include fields that were actually sent avoids overwriting with undefined
   const data: { name?: string; description?: string } = {};
   if (name !== undefined) data.name = name;
   if (description !== undefined) data.description = description;
-
   return prisma.project.update({
     where: { id },
     data
@@ -70,12 +67,10 @@ export async function updateProject(id: string, name?: string, description?: str
 
 export async function archiveProject(id: string) {
   const project = await prisma.project.findUnique({ where: { id } });
-
   if (!project) throw new Error("Project not found");
   if (project.archived) throw new Error("Project already archived");
-
   return prisma.project.update({
-    where: { id },
-    data: { archived: true }
+    where: {id},
+    data: {archived: true}
   });
 }

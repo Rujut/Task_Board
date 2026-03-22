@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction} from "express"
 import prisma from "../config/prisma"
 
 export async function getAuditLogs(
@@ -8,24 +8,16 @@ export async function getAuditLogs(
 ) {
   try {
     const issueId = req.params.issueId as string
-
     if (!issueId) {
       return res.status(400).json({
         message: "issueId required"
       })
     }
-
     const logs = await prisma.auditLog.findMany({
-      where: {
-        issueId: issueId
-      },
-      orderBy: {
-        createdAt: "desc"
-      }
+      where: {issueId: issueId},
+      orderBy: {createdAt: "desc"}
     })
-
     res.json(logs)
-
   } catch (err) {
     next(err)
   }

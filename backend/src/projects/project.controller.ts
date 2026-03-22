@@ -1,12 +1,11 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction} from "express"
 import * as projectService from "./project.service"
-import { AppError } from "../utils/errors"
+import {AppError} from "../utils/errors"
 
 export async function createProject(req: Request, res: Response, next: NextFunction) {
   try {
     const { name, description } = req.body
     if (!name) throw new AppError(400, "Project name required")
-
     const userId = req.user!.userId
     const project = await projectService.createProject(name, description ?? null, userId)
     res.status(201).json(project)
@@ -40,7 +39,6 @@ export async function updateProject(req: Request, res: Response, next: NextFunct
   try {
     const id = req.params.id as string
     if (!id) throw new AppError(400, "Project id required")
-
     const { name, description } = req.body
     const project = await projectService.updateProject(id, name, description)
     res.json(project)
