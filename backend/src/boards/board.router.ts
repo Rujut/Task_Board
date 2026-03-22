@@ -1,11 +1,19 @@
 import { Router } from "express"
-import { createBoard, getBoards, deleteBoard } from "./board.controller"
+import { createBoard, getBoards, updateBoard, deleteBoard } from "./board.controller"
 import { requireAuth } from "../middleware/requireAuth"
 import { requireProjectRole } from "../middleware/requireProjectRole"
 import { ProjectRole } from "@prisma/client"
 
 const router = Router()
 
+// Any project member can view boards
+router.get(
+  "/:projectId",
+  requireAuth,
+  getBoards
+)
+
+// Only Project Admins can create boards
 router.post(
   "/",
   requireAuth,
@@ -13,16 +21,20 @@ router.post(
   createBoard
 )
 
-router.get(
-  "/:projectId",
+// Only Project Admins can rename boards
+router.patch(
+  "/:id",
   requireAuth,
-  getBoards
+  requireProjectRole(ProjectRole.PROJECT_ADMIN),
+  updateBoard
 )
 
+// Only Project Admins can delete boards
 router.delete(
   "/:id",
   requireAuth,
   requireProjectRole(ProjectRole.PROJECT_ADMIN),
   deleteBoard
 )
+
 export default router

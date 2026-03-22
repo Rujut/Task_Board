@@ -28,7 +28,6 @@ model User {
   assignedTasks Issue[]        @relation("Assignee")
   comments      Comment[]
   notifications Notification[]
-
   ProjectMember ProjectMember[]
 }
 
@@ -63,9 +62,8 @@ model Project {
 }
 
 model ProjectMember {
-  id   String      @id @default(uuid())
-  role ProjectRole @default(MEMBER)
-
+  id        String      @id @default(uuid())
+  role      ProjectRole @default(MEMBER)
   userId    String
   projectId String
 
@@ -74,14 +72,14 @@ model ProjectMember {
 }
 
 model Board {
-  id   String @id @default(uuid())
-  name String
-
+  id        String   @id @default(uuid())
+  name      String
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  columns   Column[]
+
+  project Project  @relation(fields: [projectId], references: [id])
+  columns Column[]
 }
 
 model Column {
@@ -89,77 +87,75 @@ model Column {
   name     String
   position Int
   wipLimit Int?
+  boardId  String
 
-  boardId   String
-  board     Board    @relation(fields: [boardId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  issues    Issue[]
+
+  board  Board   @relation(fields: [boardId], references: [id])
+  issues Issue[]
 }
 
 model Issue {
-  id          String  @id @default(uuid())
+  id          String    @id @default(uuid())
   title       String
   description String?
+  type        String
+  status      String
+  priority    String
+  dueDate     DateTime?
+  reporterId  String
+  assigneeId  String?
+  columnId    String
+  parentId    String?
 
-  type     String
-  status   String
-  priority String
-
-  dueDate DateTime?
-
-  reporterId String
-  assigneeId String?
+  // Automatic lifecycle timestamps — spec 2.3.5
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+  closedAt   DateTime?
 
   reporter User  @relation("Reporter", fields: [reporterId], references: [id])
   assignee User? @relation("Assignee", fields: [assigneeId], references: [id])
-
-  columnId String
   column   Column @relation(fields: [columnId], references: [id])
-
-  parentId String?
   parent   Issue?  @relation("SubTasks", fields: [parentId], references: [id])
   children Issue[] @relation("SubTasks")
 
   comments  Comment[]
   auditLogs AuditLog[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 model Comment {
   id      String @id @default(uuid())
   content String
-
   issueId String
   userId  String
 
+  // updatedAt needed to timestamp comment edits for audit trail
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   issue Issue @relation(fields: [issueId], references: [id])
   user  User  @relation(fields: [userId], references: [id])
-
-  createdAt DateTime @default(now())
 }
 
 model Notification {
-  id      String  @id @default(uuid())
-  message String
-  read    Boolean @default(false)
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-
+  id        String   @id @default(uuid())
+  message   String
+  read      Boolean  @default(false)
+  userId    String
   createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
 }
 
 model AuditLog {
-  id       String  @id @default(uuid())
-  action   String
-  oldValue String?
-  newValue String?
-
-  issueId String
-  issue   Issue  @relation(fields: [issueId], references: [id])
-
+  id        String   @id @default(uuid())
+  action    String
+  oldValue  String?
+  newValue  String?
+  issueId   String
   createdAt DateTime @default(now())
+
+  issue Issue @relation(fields: [issueId], references: [id])
 }
