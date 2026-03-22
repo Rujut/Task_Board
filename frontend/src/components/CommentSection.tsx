@@ -164,7 +164,7 @@ export default function CommentSection({ issueId, projectId, isViewer, isArchive
           }}>
             Add Comment{' '}
             <span style={{ fontWeight: 400, color: '#6b778c', fontSize: '11px' }}>
-              Supports **bold**, *italic*, `code`, @mention
+              Supports **bold**, *italic*, `code`, [text](url), - list, @mention
             </span>
           </label>
 

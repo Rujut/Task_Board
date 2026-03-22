@@ -106,9 +106,9 @@ export default function CommentItem({ comment, currentUserId, isViewer, projectI
           </div>
         </div>
       ) : (
-        <p style={{ margin: 0, fontSize: '13px', color: '#172b4d', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>
+        <div style={{ margin: 0, fontSize: '13px', color: '#172b4d', lineHeight: '1.5' }}>
           {renderRichText(comment.content)}
-        </p>
+        </div>
       )}
     </div>
   );
