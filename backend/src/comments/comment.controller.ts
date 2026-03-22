@@ -11,15 +11,12 @@ export async function createComment(
 
     const { content, issueId } = req.body
     const userId = req.user!.userId
-
     const comment = await commentService.createComment(
       content,
       issueId,
       userId
     )
-
     res.status(201).json(comment)
-
   } catch (err) {
     next(err)
   }
@@ -33,13 +30,9 @@ export async function getComments(
 ) {
 
   try {
-
     const { issueId } = req.query as { issueId: string }
-
     const comments = await commentService.getComments(issueId)
-
     res.json(comments)
-
   } catch (err) {
     next(err)
   }

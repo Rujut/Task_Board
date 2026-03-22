@@ -3,7 +3,7 @@ import { fetchWithAuth } from '../utils/fetchWithAuth';
 
 interface SubtaskManagerProps {
   parentId: string;
-  subtasks: any[];       // kept in props signature for compatibility — list is shown in IssueModal
+  subtasks: any[];       //kept in props signature for compatibility(list is shown in IssueModal)
   columnId: string;
   onSubtaskCreated: () => void;
 }
@@ -29,7 +29,7 @@ export default function SubtaskManager({ parentId, columnId, onSubtaskCreated }:
         throw new Error(data.message || 'Failed to create subtask');
       }
       setTitle('');
-      onSubtaskCreated();  // refreshes subtask list in IssueModal
+      onSubtaskCreated();
     } catch (err: any) {
       setError(err.message);
     } finally {

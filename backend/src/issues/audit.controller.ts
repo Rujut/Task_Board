@@ -8,13 +8,11 @@ export async function getAuditLogs(
 ) {
   try {
     const issueId = req.params.issueId as string
-
     if (!issueId) {
       return res.status(400).json({
         message: "issueId required"
       })
     }
-
     const logs = await prisma.auditLog.findMany({
       where: {
         issueId: issueId
@@ -23,9 +21,7 @@ export async function getAuditLogs(
         createdAt: "desc"
       }
     })
-
     res.json(logs)
-
   } catch (err) {
     next(err)
   }

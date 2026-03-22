@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/GlobalContext';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import {useState,useEffect} from 'react';
+import {Link} from 'react-router-dom';
+import {useAuth} from '../context/GlobalContext';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
 
 export default function Profile() {
   const { dispatch } = useAuth();
@@ -69,15 +69,15 @@ export default function Profile() {
   if (!user) return <div style={{ padding: '20px' }}>Loading...</div>;
 
   return (
-    <div style={{ padding: '20px', maxWidth: '500px', margin: 'auto', fontFamily: 'sans-serif' }}>
+    <div style={{ padding: '20px', maxWidth: '500px', margin: 'auto', fontFamily: 'sans-serif', minHeight: '100vh', background: '#F1E9E9' }}>
       <header style={{ marginBottom: '20px' }}>
-        <Link to="/dashboard" style={{ textDecoration: 'none', color: '#0052cc', fontSize: '14px' }}>
+        <Link to="/dashboard" style={{ textDecoration: 'none', color: '#982598', fontSize: '14px', fontWeight: 600 }}>
           ← Back to Dashboard
         </Link>
       </header>
 
       <section style={{
-        marginBottom: '30px', padding: '20px', background: '#fff',
+        marginBottom: '30px', padding: '20px', background: '#FDF8FB',
         borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', textAlign: 'center',
       }}>
         <div
@@ -100,7 +100,7 @@ export default function Profile() {
         <p style={{ color: '#5f6368', margin: 0 }}>Email: {user.email}</p>
       </section>
 
-      <section style={{ background: '#f8f9fa', padding: '20px', borderRadius: '12px' }}>
+      <section style={{ background: '#F1E9E9', padding: '20px', borderRadius: '12px' }}>
         {message && (
           <p style={{
             color: message.includes('error') || message.includes('Failed') ? 'red' : 'green',
@@ -112,20 +112,20 @@ export default function Profile() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <input
             placeholder="Display Name"
-            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #ddd' }}
+            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #E491C9' }}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <input
             placeholder="Avatar URL"
-            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #ddd' }}
+            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #E491C9' }}
             value={avatarUrl}
             onChange={(e) => setAvatarUrl(e.target.value)}
           />
           <button
             onClick={handleUpdate}
             style={{
-              padding: '10px', background: '#0052cc', color: '#fff',
+              padding: '10px', background: '#982598', color: 'white',
               border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold',
             }}
           >
@@ -143,7 +143,7 @@ export default function Profile() {
             display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 2000,
           }}
         >
-          <div style={{ width: '350px', height: '350px', background: '#fff', borderRadius: '8px', overflow: 'hidden' }}>
+          <div style={{ width: '350px', height: '350px', background: '#FDF8FB', borderRadius: '8px', overflow: 'hidden' }}>
             {confirmedAvatar
               ? <img src={confirmedAvatar} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Avatar large" />
               : <div style={{ fontSize: '100px', textAlign: 'center', lineHeight: '350px', color: '#5f6368' }}>{initials}</div>

@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction } from "express"
 import * as notificationService from "./notification.service"
 
 export async function getNotifications(
@@ -30,7 +30,6 @@ export async function markNotificationRead(
   }
 }
 
-// FIX: added — handles PATCH /notifications/read-all
 export async function markAllNotificationsRead(
   req: Request,
   res: Response,

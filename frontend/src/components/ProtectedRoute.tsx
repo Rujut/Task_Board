@@ -4,8 +4,6 @@ import { useAuth } from '../context/GlobalContext';
 export default function ProtectedRoute() {
   const { state } = useAuth();
 
-  // Wait for verifyUser to complete before deciding to redirect.
-  // Without this, user is null on first render even when logged in → redirect loop.
   if (state.loading) {
     return (
       <div style={{

@@ -30,20 +30,13 @@ async function tryRefresh(): Promise<boolean> {
   }
 }
 
-/**
- * Drop-in replacement for fetch() that automatically:
- * 1. Retries with a token refresh on 401 responses
- * 2. Clears local storage and redirects to /login if refresh fails
- *
- * Usage: replace `fetch(url, options)` with `fetchWithAuth(url, options)`
- */
 export async function fetchWithAuth(
   input: RequestInfo | URL,
   init: RequestInit = {}
 ): Promise<Response> {
   const options: RequestInit = {
     ...init,
-    credentials: 'include', // Always send cookies
+    credentials: 'include', //Always send cookies
   };
 
   const response = await fetch(input, options);
@@ -52,17 +45,15 @@ export async function fetchWithAuth(
     return response;
   }
 
-  // Token expired — attempt refresh
+  //Token expired(attempt refresh)
   const refreshed = await tryRefresh();
 
   if (!refreshed) {
-    // Refresh token also expired: clear session and redirect
+    // Refresh token also expired:clear session and redirect
     localStorage.removeItem('user');
     window.location.href = '/login';
-    // Return the original 401 so calling code doesn't hang
     return response;
   }
 
-  // Retry the original request with the new cookie
   return fetch(input, options);
 }

@@ -6,7 +6,7 @@ export async function createColumn(name: string, boardId: string, position?: num
       name,
       boardId,
       position: position ?? 1,
-      ...(wipLimit !== undefined && { wipLimit }) // Only set if provided
+      ...(wipLimit !== undefined && { wipLimit }) // only set if provided
     }
   })
 }
@@ -19,11 +19,11 @@ export async function getColumns(boardId: string) {
 }
 
 export async function updateColumn(id: string, name?: string, position?: number, wipLimit?: number) {
-  // Only include fields that were actually sent — avoids overwriting with undefined
+  // only include fields that were actually sent which avoids overwriting with undefined
   const data: { name?: string; position?: number; wipLimit?: number | null } = {}
   if (name !== undefined) data.name = name
   if (position !== undefined) data.position = position
-  if (wipLimit !== undefined) data.wipLimit = wipLimit === 0 ? null : wipLimit // 0 = remove limit
+  if (wipLimit !== undefined) data.wipLimit = wipLimit === 0 ? null : wipLimit
 
   return prisma.column.update({
     where: { id },
@@ -34,7 +34,6 @@ export async function updateColumn(id: string, name?: string, position?: number,
 export async function deleteColumn(id: string) {
   const issues = await prisma.issue.findMany({ where: { columnId: id } })
   const issueIds = issues.map(i => i.id)
-
   return prisma.$transaction([
     prisma.comment.deleteMany({ where: { issueId: { in: issueIds } } }),
     prisma.auditLog.deleteMany({ where: { issueId: { in: issueIds } } }),

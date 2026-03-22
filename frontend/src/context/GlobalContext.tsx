@@ -1,8 +1,6 @@
-import { createContext, useReducer, useContext, useEffect, type ReactNode } from 'react';
+import {createContext,useReducer,useContext,useEffect,type ReactNode} from 'react';
 
-
-// ── Types ──────────────────────────────────────────────────────────────────
-
+//Types
 interface User {
   id: string;
   name: string;
@@ -22,22 +20,16 @@ type AuthAction =
   | { type: 'LOGOUT' }
   | { type: 'SET_LOADING'; payload: boolean };
 
-// ── Initial state ──────────────────────────────────────────────────────────
-// loading starts TRUE — ProtectedRoute must wait before deciding to redirect.
-
 const initialState: State = {
   user: JSON.parse(localStorage.getItem('user') || 'null'),
   loading: true,
 };
 
-// ── Context ────────────────────────────────────────────────────────────────
-
+//context
 const AuthContext = createContext<{
   state: State;
   dispatch: React.Dispatch<AuthAction>;
 } | undefined>(undefined);
-
-// ── Reducer ────────────────────────────────────────────────────────────────
 
 function authReducer(state: State, action: AuthAction): State {
   switch (action.type) {
@@ -54,21 +46,14 @@ function authReducer(state: State, action: AuthAction): State {
   }
 }
 
-// ── Provider ───────────────────────────────────────────────────────────────
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
   useEffect(() => {
     const verifyUser = async () => {
       try {
-        // FIX: use plain fetch here — NOT fetchWithAuth.
-        // fetchWithAuth retries on 401 and does window.location.href = '/login'
-        // on refresh failure, which causes an infinite reload loop in incognito
-        // (no cookies → 401 → refresh fails → redirect to /login → reload → repeat).
-        // Plain fetch simply returns the 401 and we handle it gracefully below.
         const res = await fetch('/api/auth/me', {
-          credentials: 'include', // still need this to send cookies when they exist
+          credentials: 'include',
         });
 
         if (res.ok) {
@@ -79,7 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           dispatch({ type: 'SET_USER', payload: user });
         } else {
-          // Not logged in — quietly set user to null, let ProtectedRoute redirect
           dispatch({ type: 'LOGOUT' });
         }
       } catch (err) {
@@ -96,8 +80,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     </AuthContext.Provider>
   );
 }
-
-// ── Hook ───────────────────────────────────────────────────────────────────
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

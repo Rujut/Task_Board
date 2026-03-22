@@ -1,37 +1,26 @@
-import { Request, Response, NextFunction } from "express"
+import {Request, Response, NextFunction } from "express"
 import * as memberService from "./member.service"
-import { AppError } from "../utils/errors"
-import { ProjectRole } from "@prisma/client"
-
-// ── Helper ─────────────────────────────────────────────────────────────────
-// requireProjectRole middleware sets req.projectRole for non-global-admins.
-// For GLOBAL_ADMIN the middleware returns early (bypass), so req.projectRole
-// is undefined — we fall back to the string "GLOBAL_ADMIN" in that case.
+import {AppError } from "../utils/errors"
+import {ProjectRole } from "@prisma/client"
 
 function getActorRole(req: Request): string {
   if (req.user?.role === "GLOBAL_ADMIN") return "GLOBAL_ADMIN"
   return req.projectRole ?? "MEMBER"
 }
 
-// ── Controllers ────────────────────────────────────────────────────────────
-
 export async function addMember(req: Request, res: Response, next: NextFunction) {
   try {
     const { projectId } = req.params as { projectId: string }
     const { email, role } = req.body
-
     if (!email) throw new AppError(400, "Email is required")
-
     const validRoles: ProjectRole[] = [ProjectRole.PROJECT_ADMIN, ProjectRole.MEMBER, ProjectRole.VIEWER]
     const assignedRole: ProjectRole = validRoles.includes(role) ? role : ProjectRole.MEMBER
-
-    const actorRole = getActorRole(req)  // FIX: extract actor role
-
+    const actorRole = getActorRole(req)
     const newMember = await memberService.addMember(
       projectId,
       email,
       assignedRole,
-      actorRole   // FIX: pass actor role
+      actorRole
     )
     res.status(201).json(newMember)
   } catch (err: any) {
@@ -48,16 +37,19 @@ export async function addMember(req: Request, res: Response, next: NextFunction)
 
 export async function removeMember(req: Request, res: Response, next: NextFunction) {
   try {
-    const { projectId, userId } = req.params as { projectId: string; userId: string }
-    const actorId   = req.user!.userId   // FIX: extract actor id
-    const actorRole = getActorRole(req)  // FIX: extract actor role
+    const {projectId, userId} = req.params as { projectId: string; userId: string }
+    const actorId   = req.user!.userId
+    const actorRole = getActorRole(req)
 
-    await memberService.removeMember(
-      projectId,
-      userId,
-      actorId,    // FIX: pass actor id
-      actorRole   // FIX: pass actor role
-    )
+    //fetch target user's global role ,Global Admins cannot be removed from any project
+    const targetUser = await (await import("../config/prisma")).default.user.findUnique({
+      where: { id: userId },
+      select: { role: true }
+    })
+    if (targetUser?.role === "GLOBAL_ADMIN") {
+      return res.status(403).json({ message: "Global Admins cannot be removed from a project" })
+    }
+    await memberService.removeMember(projectId, userId, actorId, actorRole)
     res.status(200).json({ message: "Member removed successfully" })
   } catch (err: any) {
     if (err.message === "Member not found in this project") {
@@ -87,18 +79,17 @@ export async function updateMemberRole(req: Request, res: Response, next: NextFu
   try {
     const { projectId, userId } = req.params as { projectId: string; userId: string }
     const { role } = req.body
-    const actorRole = getActorRole(req)  // FIX: extract actor role
+    const actorRole = getActorRole(req)
 
     const validRoles: ProjectRole[] = [ProjectRole.PROJECT_ADMIN, ProjectRole.MEMBER, ProjectRole.VIEWER]
     if (!role || !validRoles.includes(role)) {
       throw new AppError(400, "Valid role is required (PROJECT_ADMIN, MEMBER, VIEWER)")
     }
-
     const updated = await memberService.updateMemberRole(
       projectId,
       userId,
       role,
-      actorRole   // FIX: pass actor role
+      actorRole
     )
     res.status(200).json(updated)
   } catch (err: any) {

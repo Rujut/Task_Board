@@ -1,7 +1,5 @@
 import React from 'react';
 
-// ── Shared styles ──────────────────────────────────────────────────────────
-
 export const labelStyle: React.CSSProperties = {
   display: 'block', marginBottom: '5px',
   fontWeight: 600, fontSize: '13px', color: '#172b4d',
@@ -12,8 +10,7 @@ export const inputStyle: React.CSSProperties = {
   border: '2px solid #dfe1e6', borderRadius: '4px', fontSize: '14px',
 };
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
+//Types
 export interface BoardColumn {
   id: string;
   name: string;
@@ -44,11 +41,11 @@ interface IssueModalFormProps {
   storyStatus?: string;
   saving: boolean;
   deleting: boolean;
+  isArchived?: boolean;
   onClose: () => void;
 }
 
-// ── Component ──────────────────────────────────────────────────────────────
-
+//Component
 export default function IssueModalForm({
   formState,
   onChange,
@@ -57,9 +54,11 @@ export default function IssueModalForm({
   isStory,
   saving,
   deleting,
+  isArchived = false,
   onClose,
 }: IssueModalFormProps) {
   const { title, description, type, priority, assigneeId, dueDate, selectedColumnId } = formState;
+  const readOnly = isArchived;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -101,21 +100,32 @@ export default function IssueModalForm({
         </div>
       </div>
 
-      {/* FIX: Status field hidden for Stories — already shown in the Story notice block above */}
-      {!isStory && (
-        <div>
-          <label style={labelStyle}>Status</label>
-          <select
-            value={selectedColumnId}
-            onChange={(e) => onChange({ selectedColumnId: e.target.value })}
-            style={inputStyle}
-          >
-            {columns.map((col) => (
-              <option key={col.id} value={col.id}>{col.name}</option>
-            ))}
-          </select>
-        </div>
-      )}
+      {/* status dropdown — disabled for Stories (status is derived) */}
+      <div>
+        <label style={labelStyle}>
+          Status
+          {isStory && (
+            <span style={{ fontWeight: 400, color: '#0747a6', marginLeft: '6px', fontSize: '11px' }}>
+              (auto-derived from children)
+            </span>
+          )}
+        </label>
+        <select
+          value={selectedColumnId}
+          onChange={(e) => onChange({ selectedColumnId: e.target.value })}
+          disabled={isStory}
+          style={{ ...inputStyle, background: isStory ? '#f4f5f7' : 'white', cursor: isStory ? 'not-allowed' : 'pointer' }}
+        >
+          {columns.map((col) => (
+            <option key={col.id} value={col.id}>{col.name}</option>
+          ))}
+        </select>
+        {isStory && (
+          <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6b778c' }}>
+            Move children to update this story's status.
+          </p>
+        )}
+      </div>
 
       {/* Assignee + Due date */}
       <div style={{ display: 'flex', gap: '14px' }}>
@@ -142,12 +152,14 @@ export default function IssueModalForm({
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
         <button type="button" onClick={onClose}
           style={{ padding: '8px 16px', cursor: 'pointer', border: '1px solid #dfe1e6', borderRadius: '4px' }}>
-          Cancel
+          Close
         </button>
-        <button type="submit" disabled={saving || deleting}
-          style={{ padding: '8px 16px', cursor: 'pointer', background: '#0052cc', color: 'white', border: 'none', borderRadius: '4px' }}>
-          {saving ? 'Saving…' : 'Save Changes'}
-        </button>
+        {!readOnly && (
+          <button type="submit" disabled={saving || deleting}
+            style={{ padding: '8px 16px', cursor: 'pointer', background: '#0052cc', color: 'white', border: 'none', borderRadius: '4px' }}>
+            {saving ? 'Saving…' : 'Save Changes'}
+          </button>
+        )}
       </div>
     </div>
   );

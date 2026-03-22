@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import {useState,useEffect,useRef,useCallback} from 'react';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
+//Types
 interface Notification {
   id: string;
   message: string;
@@ -10,11 +9,7 @@ interface Notification {
   createdAt: string;
 }
 
-// ── Constants ──────────────────────────────────────────────────────────────
-
 const POLL_INTERVAL_MS = 15_000;
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 function timeAgo(iso: string): string {
   const diff  = Date.now() - new Date(iso).getTime();
@@ -35,7 +30,7 @@ function notifIcon(message: string): string {
   return '🔔';
 }
 
-// ── Component ──────────────────────────────────────────────────────────────
+//Component
 
 export default function NotificationCenter() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -46,7 +41,7 @@ export default function NotificationCenter() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  // ── Fetch ──────────────────────────────────────────────────────────────────
+  //Fetching
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -68,7 +63,7 @@ export default function NotificationCenter() {
     };
   }, [fetchNotifications]);
 
-  // Close on outside click
+  //close on outside click
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
@@ -79,7 +74,7 @@ export default function NotificationCenter() {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [open]);
 
-  // ── Actions ────────────────────────────────────────────────────────────────
+  //Actions
 
   const markAsRead = async (id: string) => {
     // Optimistic update — UI responds immediately, no waiting for server
@@ -97,7 +92,6 @@ export default function NotificationCenter() {
 
   const markAllAsRead = async () => {
     setLoading(true);
-    // Optimistic update
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     try {
       await fetchWithAuth('/api/notifications/read-all', { method: 'PATCH' });
@@ -109,8 +103,7 @@ export default function NotificationCenter() {
     }
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
+  //Rendering
   return (
     <div ref={panelRef} style={{ position: 'relative', display: 'inline-block' }}>
 
@@ -120,8 +113,8 @@ export default function NotificationCenter() {
         title="Notifications"
         style={{
           position: 'relative',
-          background: open ? '#e6f0ff' : 'none',
-          border: 'none',
+          background: open ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.1)',
+          border: '1px solid rgba(255,255,255,0.3)',
           borderRadius: '50%',
           width: '36px',
           height: '36px',
@@ -132,8 +125,8 @@ export default function NotificationCenter() {
           fontSize: '18px',
           transition: 'background 0.15s',
         }}
-        onMouseEnter={(e) => { if (!open) e.currentTarget.style.background = '#f4f5f7'; }}
-        onMouseLeave={(e) => { if (!open) e.currentTarget.style.background = 'none'; }}
+        onMouseEnter={(e) => { if (!open) e.currentTarget.style.background = 'rgba(255,255,255,0.25)'; }}
+        onMouseLeave={(e) => { if (!open) e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; }}
       >
         🔔
         {/* Unread badge */}

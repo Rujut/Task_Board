@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/GlobalContext';
+import {useState} from 'react';
+import {useNavigate,Link} from 'react-router-dom';
+import {useAuth} from '../context/GlobalContext';
 
 export default function Login() {
   const [email, setEmail]       = useState('');
@@ -26,14 +26,11 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
-        // FIX: guard against undefined — log to catch shape mismatches early
         if (!data.user) {
           console.error('Login response missing user object:', data);
           setError('Login failed: unexpected server response.');
           return;
         }
-
-        // SET_USER in the reducer already persists to localStorage — no need to do it here too
         dispatch({ type: 'SET_USER', payload: data.user });
         navigate('/dashboard');
       } else {

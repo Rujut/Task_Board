@@ -1,9 +1,10 @@
-import { Request, Response, NextFunction } from "express"
+import {Request,Response,NextFunction} from "express"
 import * as boardService from "./board.service"
 
 export async function createBoard(req: Request, res: Response, next: NextFunction) {
   try {
     const { projectId, name } = req.body
+    //checking projectid, project name
     if (!projectId || !name) {
       return res.status(400).json({ message: "projectId and name are required" })
     }
@@ -28,6 +29,7 @@ export async function updateBoard(req: Request, res: Response, next: NextFunctio
   try {
     const boardId = req.params.id as string
     const { name } = req.body
+    //if name not given returns error
     if (!name) {
       return res.status(400).json({ message: "name is required" })
     }

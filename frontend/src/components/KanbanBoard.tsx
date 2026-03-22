@@ -1,26 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import React, {useState,useEffect} from 'react';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
 import BoardColumn from './BoardColumn';
 
 export default function KanbanBoard({
   boardId,
   projectId,
-  isProjectAdmin
+  isProjectAdmin,
+  isArchived = false,
 }: {
   boardId: string;
   projectId: string;
   isProjectAdmin: boolean;
+  isArchived?: boolean;
 }) {
-  const [columns, setColumns] = useState<any[]>([]);
+  const [columns, setColumns]           = useState<any[]>([]);
   const [newColumnName, setNewColumnName] = useState('');
-  const [error, setError] = useState('');
+  const [showAddCol, setShowAddCol]     = useState(false);
+  const [error, setError]               = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  useEffect(() => {
-    fetchColumns();
-  }, [boardId]);
+  useEffect(() => { fetchColumns(); }, [boardId]);
 
-  // Auto-clear error
   useEffect(() => {
     if (!error) return;
     const t = setTimeout(() => setError(''), 4000);
@@ -29,43 +29,27 @@ export default function KanbanBoard({
 
   const fetchColumns = async () => {
     try {
-      const response = await fetchWithAuth(`/api/columns?boardId=${boardId}`);
-      if (!response.ok) throw new Error('Failed to fetch columns');
-      const data = await response.json();
+      const res = await fetchWithAuth(`/api/columns?boardId=${boardId}`);
+      if (!res.ok) throw new Error('Failed to fetch columns');
+      const data = await res.json();
       setColumns(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
   };
 
   const handleAddColumn = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const maxPosition = columns.length > 0
-        ? Math.max(...columns.map(c => c.position))
-        : 0;
-
-      const response = await fetchWithAuth('/api/columns', {
+      const maxPosition = columns.length > 0 ? Math.max(...columns.map(c => c.position)) : 0;
+      const res = await fetchWithAuth('/api/columns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newColumnName,
-          boardId,
-          position: maxPosition + 1,
-          projectId
-        }),
+        body: JSON.stringify({ name: newColumnName, boardId, position: maxPosition + 1, projectId }),
       });
-
-      if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.message || 'Failed to add column');
-      }
-
+      if (!res.ok) throw new Error((await res.json()).message || 'Failed to add column');
       setNewColumnName('');
+      setShowAddCol(false);
       fetchColumns();
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
   };
 
   const triggerTaskRefresh = () => setRefreshTrigger(prev => prev + 1);
@@ -79,72 +63,65 @@ export default function KanbanBoard({
     e.preventDefault();
     e.stopPropagation();
     setError('');
-
-    const isColumn = e.dataTransfer.getData('isColumn');
-    if (!isColumn) return;
-
+    if (!e.dataTransfer.getData('isColumn')) return;
     const sourceIndex = parseInt(e.dataTransfer.getData('columnIndex'), 10);
     if (sourceIndex === targetIndex || isNaN(sourceIndex)) return;
 
     const newColumns = [...columns];
-    const [movedColumn] = newColumns.splice(sourceIndex, 1);
-    newColumns.splice(targetIndex, 0, movedColumn);
-
-    const updatedColumns = newColumns.map((col, index) => ({
-      ...col,
-      position: index + 1
-    }));
-
-    setColumns(updatedColumns);
+    const [moved] = newColumns.splice(sourceIndex, 1);
+    newColumns.splice(targetIndex, 0, moved);
+    const updated = newColumns.map((col, i) => ({ ...col, position: i + 1 }));
+    setColumns(updated);
 
     try {
-      const payload = updatedColumns.map(c => ({ id: c.id, position: c.position }));
-      const response = await fetchWithAuth('/api/columns/reorder', {
+      const res = await fetchWithAuth('/api/columns/reorder', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ columns: payload, projectId })
+        body: JSON.stringify({ columns: updated.map(c => ({ id: c.id, position: c.position })), projectId }),
       });
-
-      if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.message || 'Failed to reorder columns');
-      }
+      if (!res.ok) throw new Error((await res.json()).message || 'Failed to reorder');
     } catch (err: any) {
       setError(err.message);
-      fetchColumns(); // Rollback on failure
+      fetchColumns();
     }
   };
 
   return (
-    <div style={{ marginTop: '20px', borderTop: '2px solid #ccc', paddingTop: '10px' }}>
-      <h4>Board Columns</h4>
-      {error && <p style={{ color: 'red', fontSize: '13px' }}>{error}</p>}
+    <div style={{ marginTop: '16px' }}>
 
-      {/* Only admins can add columns */}
-      {isProjectAdmin && (
-        <form onSubmit={handleAddColumn} style={{ marginBottom: '20px' }}>
-          <input
-            type="text"
-            placeholder="New Column Name"
-            value={newColumnName}
-            onChange={(e) => setNewColumnName(e.target.value)}
-            required
-            style={{ padding: '6px', marginRight: '8px' }}
-          />
-          <button type="submit">Add Column</button>
-        </form>
+      {error && (
+        <div style={{
+          padding: '8px 14px', marginBottom: '12px',
+          background: '#fee2e2', border: '1px solid #fca5a5',
+          borderRadius: '8px', color: '#dc2626', fontSize: '13px',
+        }}>
+          {error}
+        </div>
       )}
 
-      <div style={{ display: 'flex', gap: '20px', overflowX: 'auto', paddingBottom: '20px' }}>
+      {/* Columns + Add column button */}
+      <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '16px', alignItems: 'flex-start' }}>
+
         {columns.map((col, index) => (
           <div
             key={col.id}
-            draggable={isProjectAdmin}
-            onDragStart={(e) => isProjectAdmin && handleColumnDragStart(e, index)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => handleColumnDrop(e, index)}
-            style={{ cursor: isProjectAdmin ? 'grab' : 'default' }}
+            style={{ flexShrink: 0 }}
           >
+            {isProjectAdmin && (
+              <div
+                draggable
+                onDragStart={(e) => handleColumnDragStart(e, index)}
+                style={{
+                  textAlign: 'center', cursor: 'grab', color: '#94a3b8',
+                  fontSize: '12px', padding: '2px 0 4px', userSelect: 'none',
+                }}
+                title="Drag to reorder column"
+              >
+                ⠿
+              </div>
+            )}
             <BoardColumn
               column={col}
               projectId={projectId}
@@ -153,9 +130,79 @@ export default function KanbanBoard({
               onTaskMoved={triggerTaskRefresh}
               onColumnChange={fetchColumns}
               isProjectAdmin={isProjectAdmin}
+              columnIndex={index}
+              isArchived={isArchived}
             />
           </div>
         ))}
+
+        {/* Inline add column */}
+        {isProjectAdmin && (
+          <div style={{ flexShrink: 0, width: '200px' }}>
+            {showAddCol ? (
+              <form onSubmit={handleAddColumn}
+                style={{
+                  background: '#f8fafc', borderRadius: '12px',
+                  border: '2px dashed #cbd5e1', padding: '12px',
+                  display: 'flex', flexDirection: 'column', gap: '8px',
+                }}>
+                <input
+                  type="text"
+                  placeholder="Column name..."
+                  value={newColumnName}
+                  onChange={(e) => setNewColumnName(e.target.value)}
+                  required
+                  autoFocus
+                  style={{
+                    padding: '7px 10px', fontSize: '13px',
+                    border: '1px solid #e2e8f0', borderRadius: '8px',
+                    outline: 'none', width: '100%', boxSizing: 'border-box',
+                  }}
+                />
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button type="submit"
+                    style={{
+                      flex: 1, padding: '6px', fontSize: '12px', fontWeight: 600,
+                      background: '#6d28d9', color: 'white',
+                      border: 'none', borderRadius: '8px', cursor: 'pointer',
+                    }}>
+                    Add
+                  </button>
+                  <button type="button" onClick={() => { setShowAddCol(false); setNewColumnName(''); }}
+                    style={{
+                      flex: 1, padding: '6px', fontSize: '12px',
+                      background: 'none', border: '1px solid #e2e8f0',
+                      borderRadius: '8px', cursor: 'pointer', color: '#64748b',
+                    }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAddCol(true)}
+                style={{
+                  width: '100%', padding: '14px',
+                  background: 'none', border: '2px dashed #cbd5e1',
+                  borderRadius: '12px', cursor: 'pointer',
+                  color: '#94a3b8', fontSize: '13px', fontWeight: 600,
+                  transition: 'border-color 0.15s, color 0.15s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = '#6d28d9';
+                  e.currentTarget.style.color = '#6d28d9';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = '#cbd5e1';
+                  e.currentTarget.style.color = '#94a3b8';
+                }}
+              >
+                + Add Column
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

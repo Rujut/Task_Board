@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../context/GlobalContext';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import React, {useState,useEffect,useRef} from 'react';
+import {useAuth} from '../context/GlobalContext';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
 import CommentItem from './CommentItem';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
+//Types
 interface CommentEntry {
   id: string;
   content: string;
@@ -20,9 +19,8 @@ interface CommentSectionProps {
   issueId: string;
   projectId: string;
   isViewer: boolean;
+  isArchived?: boolean;
 }
-
-// ── Section header ─────────────────────────────────────────────────────────
 
 function SectionHeader({ title, count }: { title: string; count: number }) {
   return (
@@ -43,9 +41,8 @@ function SectionHeader({ title, count }: { title: string; count: number }) {
   );
 }
 
-// ── Component ──────────────────────────────────────────────────────────────
-
-export default function CommentSection({ issueId, projectId, isViewer }: CommentSectionProps) {
+//Component
+export default function CommentSection({ issueId, projectId, isViewer, isArchived = false }: CommentSectionProps) {
   const { state } = useAuth();
 
   const [comments, setComments]                     = useState<CommentEntry[]>([]);
@@ -62,8 +59,7 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
     fetchMembers();
   }, [issueId]);
 
-  // ── Data fetching ──────────────────────────────────────────────────────────
-
+  //Data fetching
   const fetchData = async () => {
     try {
       const res = await fetchWithAuth(`/api/comments?issueId=${issueId}`);
@@ -80,8 +76,7 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
     } catch (err) { console.error(err); }
   };
 
-  // ── @mention autocomplete ──────────────────────────────────────────────────
-
+  //@mention autocomplete
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     setNewComment(value);
@@ -112,8 +107,7 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
     textareaRef.current?.focus();
   };
 
-  // ── Post comment ───────────────────────────────────────────────────────────
-
+  //Post comment
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
@@ -136,8 +130,7 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
     }
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
+  //Render
   return (
     <div style={{ marginTop: '24px', borderTop: '2px solid #f0f0f0', paddingTop: '16px' }}>
 
@@ -163,7 +156,7 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
       </div>
 
       {/* New comment form */}
-      {!isViewer && (
+      {!isViewer && !isArchived && (
         <form onSubmit={handleSubmit} style={{ position: 'relative', marginBottom: '28px' }}>
           <label style={{
             display: 'block', fontWeight: 600, fontSize: '13px',
@@ -243,9 +236,9 @@ export default function CommentSection({ issueId, projectId, isViewer }: Comment
         </form>
       )}
 
-      {isViewer && (
+      {(isViewer || isArchived) && (
         <p style={{ fontSize: '12px', color: '#6b778c', fontStyle: 'italic', marginBottom: '28px' }}>
-          You have view-only access and cannot post comments.
+          {isArchived ? '📦 Project is archived — comments are disabled.' : 'You have view-only access and cannot post comments.'}
         </p>
       )}
 

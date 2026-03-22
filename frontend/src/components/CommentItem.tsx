@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
-import { renderRichText } from '../utils/renderRichText';
+import {useState} from 'react';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
+import {renderRichText} from '../utils/renderRichText';
 
 interface CommentItemProps {
   comment: {

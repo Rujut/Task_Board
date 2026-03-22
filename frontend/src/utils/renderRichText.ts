@@ -1,13 +1,10 @@
 import React from 'react';
 
-/**
- * Renders a comment string into React elements with basic rich-text support:
+/*
+ * rendering basic rich-text support:
  *   **bold**, *italic*, `code`, @mention
- *
- * No external libraries — built with a simple token parser.
  */
 export function renderRichText(content: string): React.ReactNode[] {
-  // Split on the patterns we care about, keeping the delimiters
   const tokens = content.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|@\w+)/g);
 
   return tokens.map((token, i) => {

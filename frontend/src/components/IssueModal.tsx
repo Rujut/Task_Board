@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/GlobalContext';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import React, {useState,useEffect} from 'react';
+import {useAuth} from '../context/GlobalContext';
+import {fetchWithAuth} from '../utils/fetchWithAuth';
 import CommentSection from './CommentSection';
 import SubtaskManager from './SubtaskManager';
 import IssueModalForm from './IssueModalForm';
-import type { IssueFormState, Member, BoardColumn } from './IssueModalForm';
+import type {IssueFormState,Member,BoardColumn} from './IssueModalForm';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
+//Types
 interface Issue {
   id: string;
   title: string;
@@ -27,18 +26,18 @@ interface IssueModalProps {
   issue: Issue;
   projectId: string;
   boardId: string;
+  isArchived?: boolean;
   onClose: () => void;
   onUpdate: () => void;
 }
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-
+//Helpers
 function toDateInputValue(iso: string | null | undefined): string {
   if (!iso) return '';
   return iso.slice(0, 10);
 }
 
-// FIX: status badge colours for child status display
+//status badge colours for child status display
 const STATUS_COLOURS: Record<string, { bg: string; color: string }> = {
   OPEN:        { bg: '#f4f5f7', color: '#5e6c84' },
   TO_DO:       { bg: '#f4f5f7', color: '#5e6c84' },
@@ -62,9 +61,8 @@ function StatusPill({ status }: { status: string }) {
   )
 }
 
-// ── Component ──────────────────────────────────────────────────────────────
-
-export default function IssueModal({ issue, projectId, boardId, onClose, onUpdate }: IssueModalProps) {
+//Component
+export default function IssueModal({ issue, projectId, boardId, isArchived = false, onClose, onUpdate }: IssueModalProps) {
   const { state } = useAuth();
 
   const [formState, setFormState] = useState<IssueFormState>({
@@ -87,11 +85,11 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
   const [deleting, setDeleting]       = useState(false);
 
   const myMemberEntry = members.find((m) => m.user.id === state.user?.id);
-  const isAdmin  = state.user?.role === 'GLOBAL_ADMIN' || myMemberEntry?.role === 'PROJECT_ADMIN';
-  const isViewer = myMemberEntry?.role === 'VIEWER' && state.user?.role !== 'GLOBAL_ADMIN';
+  const isAdmin  = !isArchived && (state.user?.role === 'GLOBAL_ADMIN' || myMemberEntry?.role === 'PROJECT_ADMIN');
+  const isViewer = isArchived || (myMemberEntry?.role === 'VIEWER' && state.user?.role !== 'GLOBAL_ADMIN');
   const isStory  = formState.type === 'STORY';
 
-  // Use children from issue prop, or fetched subtasks for Stories
+  //Use children from issue prop, or fetched subtasks for Stories
   const children = isStory
     ? (subtasks.length > 0 ? subtasks : issue.children ?? [])
     : [];
@@ -103,8 +101,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
     if (issue.parentId) fetchParentTitle(issue.parentId);
   }, [projectId, boardId]);
 
-  // ── Data fetching ──────────────────────────────────────────────────────────
-
+  //Data fetching
   const fetchMembers = async () => {
     try {
       const res = await fetchWithAuth(`/api/projects/${projectId}/members`);
@@ -132,15 +129,13 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
     } catch (err) { console.error(err); }
   };
 
-  // FIX: fetch parent title — tries GET /api/issues/:id first,
-  // falls back to GET /api/issues?columnId= search if single-issue route doesn't exist
+  //fetch parent title — tries GET /api/issues/:id first,
   const fetchParentTitle = async (parentId: string) => {
     setParentLoading(true);
     try {
       const res = await fetchWithAuth(`/api/issues/${parentId}`);
       if (res.ok) {
         const data = await res.json();
-        // Handle both { title: '...' } and { issue: { title: '...' } } response shapes
         setParentTitle(data.title ?? data.issue?.title ?? null);
       }
     } catch (err) {
@@ -150,8 +145,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
     }
   };
 
-  // ── Save handler ───────────────────────────────────────────────────────────
-
+  //save handler
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
@@ -196,8 +190,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
     }
   };
 
-  // ── Delete handler ─────────────────────────────────────────────────────────
-
+  //Delete handler
   const handleDelete = async () => {
     if (!window.confirm('Delete this task? This cannot be undone.')) return;
     setDeleting(true);
@@ -216,8 +209,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
     }
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-
+  //Render
   return (
     <div
       style={{
@@ -235,8 +227,6 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '18px' }}>Edit Issue</h2>
-
-            {/* FIX: show actual parent name, not just "Loading..." */}
             {issue.parentId && (
               <span style={{
                 fontSize: '11px', color: '#0747a6', background: '#e6f0ff',
@@ -292,7 +282,6 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
           </div>
         </div>
 
-        {/* FIX: Story notice now shows each child's name + status pill */}
         {isStory && (
           <div style={{
             padding: '10px 12px', marginBottom: '14px', background: '#e6f0ff',
@@ -308,7 +297,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
               )}
             </div>
 
-            {/* FIX: list each child with its name and current status */}
+            {/* listing each child with its name and current status */}
             {children.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {children.map((child: any) => (
@@ -346,18 +335,25 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
           </div>
         )}
 
+        {isArchived && (
+          <div style={{ padding: '8px 12px', marginBottom: '12px', background: '#fef3c7', borderRadius: '6px', fontSize: '12px', color: '#92400e', border: '1px solid #fcd34d' }}>
+            📦 This project is archived — all editing is disabled.
+          </div>
+        )}
+
         {error && <p style={{ color: 'red', marginBottom: '10px', fontSize: '13px' }}>{error}</p>}
 
         <form onSubmit={handleSave}>
           <IssueModalForm
             formState={formState}
-            onChange={(patch) => setFormState((prev) => ({ ...prev, ...patch }))}
+            onChange={(patch) => !isArchived && setFormState((prev) => ({ ...prev, ...patch }))}
             members={members}
             columns={columns}
             isStory={isStory}
             storyStatus={issue.status}
             saving={saving}
             deleting={deleting}
+            isArchived={isArchived}
             onClose={onClose}
           />
         </form>
@@ -375,6 +371,7 @@ export default function IssueModal({ issue, projectId, boardId, onClose, onUpdat
           issueId={issue.id}
           projectId={projectId}
           isViewer={isViewer}
+          isArchived={isArchived}
         />
       </div>
     </div>

@@ -1,5 +1,0 @@
-$kind: http-request
-name: mark_notification
-url: http://localhost:5000/notifications/35d3d611-9c7c-4d8c-887c-e7ac2c2dceef/read
-method: PATCH
-order: 4503376659422552
